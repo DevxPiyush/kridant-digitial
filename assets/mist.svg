@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="460" viewBox="0 0 460 460">
+  <defs>
+    <filter id="flow" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence baseFrequency=".009" type="fractalNoise" numOctaves="4" seed="13" result="turbulence"/>
+      <feDisplacementMap in="SourceGraphic" in2="turbulence" scale="125" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <radialGradient id="light">
+      <stop stop-color="#ffeedd" stop-opacity=".48"/>
+      <stop offset=".46" stop-color="#b8dce4" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#d2c2ee" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shadow">
+      <stop stop-color="#060e28" stop-opacity=".4"/>
+      <stop offset="1" stop-color="#060e28" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g filter="url(#flow)">
+    <circle cx="203" cy="224" r="160" fill="url(#shadow)"/>
+    <circle cx="252" cy="219" r="150" fill="url(#light)"/>
+  </g>
+</svg>

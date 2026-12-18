@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 278" stroke="#41202a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="#ffb56b">
+  <defs>
+    <path id="head" d="M65 105Q52 27 65 24Q74 18 124 49Q165 39 200 52Q248 23 256 30Q265 36 247 108C290 222 41 236 65 105Z"/>
+    <clipPath id="face"><use href="#head"/></clipPath>
+    <linearGradient id="lens" x2=".45" y2="1"><stop stop-color="#42304f"/><stop offset="1" stop-color="#13111d"/></linearGradient>
+  </defs>
+  <g transform="rotate(-11 158 145)">
+    <path stroke="white" stroke-width="20" d="M44 240Q13 192 57 136L65 108 65 24 125 55 202 58 256 30 244 108 266 140 239 173Q275 185 302 270Z"/>
+    <path d="M44 240Q30 191 85 156L221 160Q288 183 305 270Z"/>
+    <path fill="#fff4e6" stroke="none" d="M103 245C137 174 235 187 250 262Z"/>
+    <use href="#head" stroke="white" stroke-width="19"/>
+    <use href="#head"/>
+    <g clip-path="url(#face)" stroke="none">
+      <path fill="#e5773d" d="M114 45q49 64 22-4m9 0q32 62 25-4m9 4q14 59 24 4M58 131l38 13-42 2m202-16-28 10 32 3"/>
+      <path fill="#fff4e6" d="M66 167Q141 185 153 116Q163 86 176 120Q189 175 260 156L238 215H70Z"/>
+    </g>
+    <path fill="#fc8884" stroke="none" d="M77 79Q68 40 77 41L109 60ZM216 63L245 45 237 85Z"/>
+    <path fill="none" d="M139 151q13 14 26-2 11 13 25-3m-25 3v-8m56 7 49-7m-47 16 42 7"/>
+    <path fill="#f77b78" d="M157 136q7-5 16-1l-8 8Z"/>
+    <path fill="none" stroke="#16111d" stroke-width="9" d="M59 97l46 14 131-7 17-10"/>
+    <path fill="url(#lens)" stroke="#110f17" stroke-width="7" d="M72 99Q114 94 157 104L172 104Q208 95 251 99L243 128Q238 147 205 144Q182 143 173 119Q165 109 156 119Q148 146 115 144Q87 144 80 126Z"/>
+    <path stroke="#fff" stroke-width="5" opacity=".75" d="M112 109l-10 13m18-11-5 7m93-10-9 12"/>
+    <path fill="#d7ff42" stroke="none" d="M226 81Q226 103 245 104Q226 107 225 126Q224 106 207 105Q224 103 226 81Z"/>
+    <path d="M44 240Q15 192 52 136L91 162Q82 193 99 220"/>
+    <path fill="#e57840" stroke="none" d="M38 183q40 28 2-12Zm-1 23q36 17-1-14Z"/>
+    <path fill="#fff4e6" d="M48 142Q54 93 97 96Q121 98 113 116Q121 131 106 138Q105 151 91 151Q77 174 48 142Z"/>
+    <path fill="none" d="M113 116q-4-9-12-9m5 31q4-14-8-18m-7 31q9-9 0-16"/>
+  </g>
+</svg>

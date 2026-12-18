@@ -1,0 +1,9 @@
+{
+  "name": "kridant-browser-tests",
+  "private": true,
+  "scripts": { "test": "node --test website.test.cjs" },
+  "devDependencies": {
+    "axe-core": "4.10.3",
+    "playwright-core": "1.55.1"
+  }
+}

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="theme-color" content="#faf8f5" />
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Contact Shreya Tiwari at Kridant to discuss branding, social media, content creation or a marketing plan built around your business."
+    />
+    <meta name="author" content="Shreya Tiwari" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Kridant" />
+    <meta property="og:title" content="Contact Shreya Tiwari | Kridant" />
+    <meta property="og:description"
+      content="Talk with Shreya at Kridant about your brand, content and next marketing move." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Contact Shreya Tiwari | Kridant" />
+    <meta name="twitter:description"
+      content="Talk with Shreya at Kridant about your brand, content and next marketing move." />
+    <title>Contact Shreya Tiwari | Kridant</title>
+    <base href="../">
+  <link rel="icon" href="assets/favicon-96.png">
+  <link rel="preload" href="fonts/Marcellus-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="assets/vendor/locomotive-scroll.min.css">
+  <link rel="stylesheet" href="journey.css">
+  <script>document.documentElement.classList.add('boot')</script>
+  <script src="theme.js"></script>
+</head>
+<body data-page="4">
+<div id="loader" role="status" aria-label="Loading the site">
+  <div><img class="original" src="assets/kridant-logo.png" width="504" height="168" alt="Kridant Brand Management"><div class="bar"><i></i></div><small><b>00%</b></small></div>
+</div>
+<div class="art" aria-hidden="true"></div>
+<canvas id="filaments" aria-hidden="true"></canvas>
+<nav id="nav" aria-label="Main navigation">
+  <a class="brand-lockup" href="index.html#top" aria-label="Kridant home"><img class="original" src="assets/kridant-logo.png" width="504" height="168" alt="Kridant Brand Management"></a>
+  <div id="nav-part2">
+    <a href="page/services.html">Services</a>
+    <a href="page/explore.html">Process</a>
+    <a href="page/brand-brief.html">Studio</a>
+    <a href="page/contact.html" class="nav-contact">Let’s talk <span>↗</span></a>
+  </div>
+  <button class="sound" aria-label="Ambient sound" title="Toggle ambient sound" aria-pressed="false"><i></i><i></i><i></i><i></i><i></i></button>
+  <button class="nav-toggle" aria-label="Menu" aria-controls="nav-part2" aria-expanded="false"><i></i><i></i></button>
+</nav>
+<main>
+<section class="stop starboard" id="contact" data-stop="6" data-name="Contact">
+  <div class="copy contact" id="contact-form">
+    <small>III &nbsp; / &nbsp; Contact</small>
+    <h1>Let’s <em>talk.</em></h1>
+    <form action="https://formspree.io/f/mkjbzlrg" aria-describedby="contact-form-note" class="contact-form reveal" id="brand-contact-form" method="POST" target="_top">
+<input name="_subject" type="hidden" value="New Kridant website enquiry"/>
+<div class="contact-form-heading">
+<p class="section-index">Send a quick note</p>
+</div>
+<label>
+            Your name
+            <input autocomplete="name" id="name" name="name" required=""/>
+</label>
+<label>
+            Your email
+            <input autocomplete="email" id="email" name="email" required="" type="email"/>
+<span class="contact-field-description">This will help me respond to your query via email.</span>
+</label>
+<label>
+            Your message
+            <textarea id="message" name="message" required="" rows="3"></textarea>
+<span class="contact-field-description">What would you like to discuss?</span>
+</label>
+<button class="contact-submit" type="submit">Send your message <span aria-hidden="true">↗</span></button>
+<p class="contact-form-note" id="contact-form-note">Your message will be sent directly to Kridant.</p>
+<p aria-live="polite" class="contact-form-status" role="status"></p>
+</form>
+    <div class="direct"><a href="mailto:kridantdigital@gmail.com">Email ↗</a><a href="https://wa.me/918269894179" target="_blank" rel="noopener">WhatsApp ↗</a><a href="tel:+918269894179">Call ↗</a></div>
+  </div>
+</section>
+</main>
+<div class="controls" role="navigation" aria-label="Story navigation">
+  <button class="directory" aria-label="Open index" aria-haspopup="dialog"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3Zm7-3v17m6-14v17"/></svg> Index</button>
+  <button class="begin"><span>↓</span> Scroll to explore</button>
+  <div class="track"><output>01 / 07</output><input type="range" min="0" max="6000" value="0" aria-label="Story position"></div>
+  <div class="arrows"><button aria-label="Previous scene">←</button><button aria-label="Next scene">→</button></div>
+</div>
+<dialog id="reader" aria-labelledby="reader-title">
+  <button class="close" aria-label="Close">×</button>
+  <div class="content"></div>
+</dialog>
+<template id="map">
+  <article class="map"><small>Kridant • Studio guide</small><h2>The <em>index.</em></h2>
+    <a href="index.html#top">Home</a><a href="index.html#story">Our approach</a>
+    <a href="page/services.html">Services</a><a href="page/explore.html">Process</a>
+    <a href="page/brand-brief.html">Meet Shreya</a><a href="page/brand-brief.html#brief">Brand brief</a>
+    <a href="page/contact.html">Contact</a></article>
+</template>
+<script src="assets/vendor/three.min.js"></script>
+<script src="atmosphere.js"></script>
+<script src="page/brand-brief.js"></script>
+<script src="page/contact.js"></script>
+<script src="sound.js"></script>
+<script src="cursor.js"></script>
+<script src="assets/vendor/locomotive-scroll.min.js"></script>
+<script src="journey.js"></script>
+</body>
+</html>

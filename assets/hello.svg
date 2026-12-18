@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 255" fill="#fff2df" stroke="#28161e" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">
+  <style>
+    @media (prefers-reduced-motion:no-preference) {
+      #hand { transform-origin: 101px 198px; animation: wave 4s ease-in-out infinite; }
+      @keyframes wave {
+        0%, 48%, 100% { transform:rotate(0deg) }
+        9%, 29% { transform:rotate(-13deg) }
+        19%, 39% { transform:rotate(10deg) }
+      }
+    }
+  </style>
+  <!-- Hand-lettered greeting -->
+  <g transform="rotate(-9 57 47)">
+    <path fill="#d7ff42" d="M98 68Q124 51 102 25C82 2 18 8 10 40S40 87 77 77L101 88Z"/>
+    <path fill="none" stroke-width="5" d="M37 31l-7 30m29-32-8 31M29 47l30-3m11-1q-6 20 1 15m2-26-1 1m16-5-6 21m-2 9v1"/>
+  </g>
+  <g transform="rotate(-24 171 118)">
+    <!-- Messy bun and flyaways -->
+    <path fill="#28161e" stroke="#fff2df" stroke-width="6" d="M160 65C111 42 152 0 179 29C199 8 228 49 195 69Q245 83 229 142L257 204 143 178Q101 166 111 107Q111 75 160 65Z"/>
+    <path fill="#28161e" d="M160 65C111 42 152 0 179 29C199 8 228 49 195 69Q245 83 229 142L257 204 143 178Q101 166 111 107Q111 75 160 65Z"/>
+    <path fill="none" d="M169 30Q153 3 135 26M196 45Q223 30 222 55M128 81Q104 81 103 108"/>
+    <path fill="none" stroke="#fff2df" stroke-width="2" d="M149 47q-7-12 7-16m28 8q16 4 8 13m13 27q13 8 13 22"/>
+    <path stroke="#f36b57" stroke-width="7" d="M150 62q19-7 42 0"/>
+    <!-- Oversized striped jumper -->
+    <path fill="#f36b57" d="M116 196Q124 167 163 164L204 160Q255 161 290 210L315 316H128Z"/>
+    <path fill="none" stroke="#fff2df" stroke-width="9" d="M155 203q48 7 108-11M160 229q52 6 122-13M179 253l93-9"/>
+    <path d="M161 139l-1 28q16 25 39-1l-9-30Z"/>
+    <path fill="none" d="M151 171q27 35 57-3"/>
+    <!-- Face -->
+    <path d="M124 101Q119 151 154 157Q192 167 202 134C222 141 230 108 206 113Q182 104 179 77Q161 100 124 101Z"/>
+    <path fill="none" d="M207 124l5-3m-55-5-4 8 5 1m-16-19-7 3m39-6 8 1"/>
+    <path fill="none" stroke-width="4.5" d="M137 119q4-9 10-2m24-1q4-9 11-2"/>
+    <path fill="#28161e" d="M151 134q14 2 24-5-7 24-24 5Z"/>
+    <path stroke="#f36b57" stroke-width="5" d="M136 130l6-1m40-4 7-1"/>
+    <path fill="#d7ff42" d="M208 131q-11 13 0 14 11-4 0-14Z"/>
+  </g>
+  <g id="hand">
+    <path d="M80 166l-4-16q-12-8-15-22l-5-16q1-8 7-3l8 15-4-24q2-9 8-2l6 22 1-24q4-7 8 0l1 25 6-16q6-5 8 3l-4 26q13-14 16-7 2 3-6 13l-12 15 5 13Z"/>
+    <path fill="none" stroke-width="2.7" d="M101 134q-11 3-13 11"/>
+    <path fill="#f36b57" d="M75 164l30-7 7 15-33 9Z"/>
+    <path fill="none" stroke-width="2" d="M83 164l3 11m6-13 3 10m6-12 3 9"/>
+  </g>
+  <path fill="#f36b57" d="M73 180l43-12 16 30 16-9 24 44Q88 284 73 180Z"/>
+  <path fill="none" stroke="#fff2df" stroke-width="8" d="M84 202l38-11m-26 30 32-15"/>
+  <path fill="none" stroke="#f36b57" stroke-width="4" d="M39 112q-8 10-3 24m-9-31q-9 12-6 23M241 51l9-15m-1 24 16-6"/>
+</svg>
