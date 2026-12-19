@@ -17,44 +17,85 @@
   const wait=ms=>new Promise(r=>setTimeout(r,ms))
   const titles=[]
   const entry=Number(document.body.dataset.page)
-  let ready=0
   function progress(n){
     const percent=Math.round(n*100)
     loader.querySelector('b').textContent=String(percent).padStart(2,'0')+'%'
     loader.querySelector('i').style.transform='scaleX('+n+')'
   }
-  // The standalone HTML routes are also the source of every section here.
-  // Keep a single copy of each form alive as the visitor moves between pages.
-  const pages=await Promise.all(routes.map(async (url,i)=>{
-    try{
-      if(i===entry){titles[i]=document.title;return [...main.children]}
-      if(location.protocol==='file:')return []
-      const response=await fetch(url,{signal:AbortSignal.timeout(8000)})
-      if(!response.ok)throw Error(response.status)
-      const doc=new DOMParser().parseFromString(await response.text(),'text/html')
-      titles[i]=doc.title
-      return [...doc.querySelector('main').children]
-    }catch(e){console.warn('Using standalone navigation for '+url.pathname,e);return []}
-    finally{progress(++ready*.12)}
-  }))
-  main.replaceChildren(...pages.flat())
-  for(const h of main.querySelectorAll('h1')){
-    if(h.closest('.stop').dataset.stop===String(stops.indexOf(entry)))continue
-    const secondary=document.createElement('h2')
-    secondary.replaceChildren(...h.childNodes)
-    h.replaceWith(secondary)
+  // Start with the requested document. Other chapters can arrive in any
+  // order without replacing existing nodes, focus, or in-progress drafts.
+  const local=location.protocol==='file:'
+  const first=local?stops.indexOf(entry):0,end=local?stops.lastIndexOf(entry):stops.length-1
+  const scenes=[],details=[],detailStop=new Map()
+  const loaded=new Set()
+  let dirty=true,lastPosition=-1
+  function mount(i,doc){
+    const content=doc.querySelector('main')
+    if(!content?.querySelector('.stop'))throw Error('Missing chapter')
+    const nodes=[...content.children]
+    if(i!==entry){
+      for(const h of content.querySelectorAll('h1')){
+        const secondary=document.createElement('h2')
+        secondary.replaceChildren(...h.childNodes)
+        h.replaceWith(secondary)
+      }
+      for(const img of content.querySelectorAll('img')){
+        img.loading='lazy'
+        img.fetchPriority='low'
+        img.decoding='async'
+      }
+      const next=Array.from(main.children).find(el=>Number(el.dataset.stop)>stops.indexOf(i))
+      for(const scene of content.querySelectorAll('.stop'))scene.hidden=true
+      if(next)next.before(...nodes)
+      else main.append(...nodes)
+    }
+    let parent
+    for(const node of nodes){
+      if(node.classList.contains('stop')){
+        parent=Number(node.dataset.stop)
+        scenes.push(node)
+      }else if(node.classList.contains('detail')){
+        details.push(node)
+        detailStop.set(node.id,parent)
+      }
+    }
+    titles[i]=doc.title
+    loaded.add(i)
+    if(i===3)setupBrief()
+    if(i===4)setupContact()
+    lastPosition=-1
+    dirty=true
   }
-  const scenes=[...main.querySelectorAll('.stop')]
-  const first=Number(scenes[0].dataset.stop),end=Number(scenes.at(-1).dataset.stop)
-  const details=[...main.querySelectorAll('.detail')]
-  const detailStop=new Map()
-  let parent
-  for(const el of main.children){
-    if(el.classList.contains('stop'))parent=Number(el.dataset.stop)
-    else detailStop.set(el.id,parent)
+  mount(entry,document)
+  progress(.12)
+  // The entry page includes its own form script. Load the others once,
+  // alongside their HTML, when the visitor heads towards that chapter.
+  const requests=new Map()
+  function loadPage(i){
+    if(local||loaded.has(i)||!routes[i])return
+    if(!requests.has(i))requests.set(i,fetchPage(i))
+    return requests.get(i)
+  }
+  function formScript(i){
+    if(i!==3&&i!==4)return
+    return new Promise((resolve,reject)=>{
+      const script=document.createElement('script')
+      script.src=i===3?'page/brand-brief.js':'page/contact.js'
+      script.onload=resolve
+      script.onerror=reject
+      document.head.append(script)
+    })
+  }
+  async function fetchPage(i){
+    const url=routes[i]
+    try{
+      const [response]=await Promise.all([fetch(url,{signal:AbortSignal.timeout(8000)}),formScript(i)])
+      if(!response.ok)throw Error(response.status)
+      mount(i,new DOMParser().parseFromString(await response.text(),'text/html'))
+    }catch(e){console.warn('Using standalone navigation for '+url.pathname,e)}
   }
   const routeIndex=url=>routes.findIndex(r=>r.pathname===url.pathname)
-  const aliases={services:2,toolkit:2,work:3,together:3,about:4,'contact-form':6,'brand-contact-form':6,finish:5}
+  const aliases={services:2,toolkit:2,work:3,together:3,about:4,'contact-form':6,'brand-contact-form':6,finish:5,questions:5}
   function destination(url){
     const name=url.hash.slice(1)
     const article=details.find(el=>el.id===name||(name==='finish'&&el.id==='questions'))
@@ -68,8 +109,19 @@
     if(n===1||n===5)url.hash=ids[n]
     return url
   }
-  if($('#questions'))setupBrief()
-  setupContact()
+  // Legacy links can name a chapter or article on another page.
+  const hash=location.hash.slice(1)
+  if(hash&&!document.getElementById(hash)){
+    const linked=ids.includes(hash)?ids.indexOf(hash):aliases[hash]
+    if(linked!==undefined)await loadPage(stops[linked])
+    else if(/^[a-z-]+$/.test(hash)){
+      // Older article URLs may have only a fragment, without a page path.
+      for(const i of [1,2]){
+        await loadPage(i)
+        if(detailStop.has(hash))break
+      }
+    }
+  }
   const pointer=setupPointer(reduced)
   const lines=createFilaments($('#filaments'))
   // All three masks are sampled from the same turbulence field. A soft
@@ -78,11 +130,6 @@
   edge.className='mist-edge'
   edge.setAttribute('aria-hidden','true')
   main.append(edge)
-  const masks=['left','right','edge'].map(side=>{
-    const img=new Image()
-    img.src='assets/atmosphere/mist-'+side+'.png'
-    return img
-  })
   let draw,usingFrames=false
   // The two nearest rendered layers blend if WebGL is unavailable.
   function useFrames(){
@@ -112,38 +159,38 @@
         }
         return cache.get(key)
       }
-      const id=prefix+index
+      const id=prefix+index+(blend?'blend':'')
       if(id!==last){
         // Keep the shared frame mounted at each crossfade boundary.
         const bottom=layer(index)
-        const top=index<12?layer(index+1):null
+        const top=blend?layer(index+1):null
         if(art.firstChild!==bottom)art.prepend(bottom)
         if(top&&art.lastChild!==top)art.append(top)
         for(const img of [...art.children]){
           if(img!==bottom&&img!==top)img.remove()
         }
         bottom.style.opacity=1
-        if(index>0)layer(index-1)
-        if(index<11)layer(index+2)
+        if(blend&&p>lastPosition&&index<11)layer(index+2)
+        if(blend&&p<lastPosition&&index>0)layer(index-1)
         last=id
       }else if(p===lastPosition)return
       lastPosition=p
-      if(index<12)art.lastChild.style.opacity=blend
+      if(blend)art.lastChild.style.opacity=blend
     }
   }
   try{
     if(reduced.matches)useFrames()
-    else draw=createAtmosphere(window.THREE,art)
+    else draw=createAtmosphere(art)
   }catch(error){console.warn('Using rendered gradient layers.',error);useFrames()}
   art.addEventListener('webglcontextlost',()=>{useFrames();dirty=true},true)
-  progress(.78)
+  progress(.35)
   root.classList.add('immersive')
   history.scrollRestoration='manual'
   const step=()=>Math.max(innerHeight,720)
   let elapsed=0
   let position=destination(new URL(location.href)).index
   if(!scenes.some(s=>Number(s.dataset.stop)===position))position=stops.indexOf(entry)
-  let target=position,current=-1,dirty=true
+  let target=position,current=-1
   // Locomotive transforms its container. Give it a separate scroll track
   // so the fixed artwork, chapter text and dialog stay in viewport coordinates.
   const track=document.createElement('div')
@@ -158,9 +205,10 @@
   const touchScale=()=>Math.max(1,Math.min(3.25,step()/(innerWidth*.75)))
   const pixels=n=>Math.round((n-first)*step())
   const chapter=distance=>Math.max(first,Math.min(end,first+distance/step()))
-  let smooth=null,scale=0,jumping=false,revealTimer
+  let smooth=null,scale=0,jumping=false,revealTimer,navigationId=0
 
   function interruptJump(){
+    navigationId++
     clearTimeout(revealTimer)
     if(!jumping)return
     // In v4 stop() disables input but leaves scrollTo's animation running.
@@ -313,10 +361,16 @@
   reader.oncancel=e=>{e.preventDefault();dismiss()}
   reader.onclick=e=>{if(e.target===reader)dismiss()}
   $('.directory').onclick=()=>openReader($('#map').content.firstElementChild.cloneNode(true))
-  function go(index,url=href(index),push=true){
+  async function go(index,url=href(index),push=true){
+    const id=++navigationId
     closeMenu()
     closeReader()
-    if(!scenes.some(s=>Number(s.dataset.stop)===index)||location.protocol==='file:'&&stops[index]!==entry){
+    if(!local&&!loaded.has(stops[index])){
+      await loadPage(stops[index])
+      if(id!==navigationId)return
+      index=destination(url).index
+    }
+    if(!loaded.has(stops[index])){
       location.assign(url)
       return
     }
@@ -326,12 +380,21 @@
     if(article){render(position,elapsed);openReader(article)}
     else if(url.hash==='#brand-contact-form'){render(position,elapsed);$('#name').focus({preventScroll:true})}
   }
+  function prepareLink(e){
+    if(root.classList.contains('boot'))return
+    const link=e.target.closest('a[href]')
+    if(!link)return
+    const url=new URL(link.href)
+    if(url.origin===location.origin)loadPage(routeIndex(url))
+  }
+  document.addEventListener('pointerover',prepareLink)
+  document.addEventListener('focusin',prepareLink)
   document.addEventListener('click',e=>{
     const a=e.target.closest('a[href]')
     if(!a||a.target||e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
     const url=new URL(a.href)
     const i=routeIndex(url)
-    if(url.origin!==location.origin||i<0||!pages[i].length)return
+    if(url.origin!==location.origin||i<0||local&&i!==entry)return
     e.preventDefault()
     if(url.hash==='#finish'&&reader.open){$('#finish').scrollIntoView({block:'nearest'});return}
     go(destination(url).index,url)
@@ -445,7 +508,7 @@
     const u=Math.max(0,Math.min(1,value))
     return u*u*(3-2*u)
   }
-  let lastPosition=-1,lastReduced,artWeight=1,wind=0,front=0
+  let lastReduced,artWeight=1,wind=0,front=0
   function syncStory(p){
     lastPosition=p
     lastReduced=reduced.matches
@@ -488,26 +551,60 @@
     range.style.setProperty('--travel',p/6*100+'%')
   }
   function render(p,now){
+    // Ask for the destination and only the pages touching this scroll frame.
+    // This also covers direct slider jumps and reverse scrolling.
+    loadPage(stops[Math.round(target)])
+    loadPage(stops[Math.floor(p)])
+    loadPage(stops[Math.ceil(p)])
+    // A slow neighbouring page must never fade the current chapter to blank.
+    // Its arrival invalidates the frame and resumes at the live scroll position.
+    if(!loaded.has(stops[Math.floor(p)])||!loaded.has(stops[Math.ceil(p)])){
+      const near=Math.round(p)
+      p=loaded.has(stops[near])?near:current
+    }
     if(lastPosition!==p||lastReduced!==reduced.matches)syncStory(p)
     const dark=root.dataset.theme==='dark'
     lines(current,now,dark,artWeight,p,wind)
     draw(p,now,dark,pointer.state,wind,front)
   }
-  let masksReady=false
-  const prepared=Promise.all(masks.map(img=>img.decode())).then(()=>{
-    masksReady=CSS.supports('mask-image','url("mask.png")')
-    lastPosition=-1
-    dirty=true
-  }).catch(()=>{})
+  let masksReady=false,masks
+  function prepareMasks(){
+    if(masks||reduced.matches||!CSS.supports('mask-image','url("mask.png")'))return
+    masks=['left','right','edge'].map(side=>{
+      const img=new Image()
+      img.fetchPriority='low'
+      img.src='assets/atmosphere/mist-'+side+'.png'
+      return img
+    })
+    Promise.all(masks.map(img=>img.decode())).then(()=>{
+      masksReady=true
+      lastPosition=-1
+      dirty=true
+    }).catch(()=>{})
+  }
   const initial=destination(new URL(location.href))
   render(position,0)
-  progress(.93)
-  await Promise.race([Promise.all([prepared,document.fonts.ready,...[...document.querySelectorAll('.original,.art img')].map(img=>img.decode().catch(()=>{}))]),wait(2400)])
+  // Preserve the full logo animation while the first artwork decodes.
+  const visible=main.querySelector('.stop:not([hidden])')
+  const images=[...visible.querySelectorAll('img'),art.querySelector('img')].filter(Boolean)
+  for(const img of images)img.loading='eager'
+  const artwork=Promise.all(images.map(img=>img.decode().catch(()=>{})))
+  const until=ms=>reduced.matches?Promise.resolve():wait(Math.max(0,ms-(performance.now()-start)))
+  await Promise.all([Promise.race([artwork,wait(1000)]),until(450)])
+  progress(.65)
+  prepareMasks()
+  reduced.addEventListener('change',prepareMasks)
+  await until(1050)
+  progress(.88)
+  await until(1480)
   progress(1)
-  if(!reduced.matches)await wait(Math.max(220,1880-(performance.now()-start)))
+  await until(1880)
   loader.classList.add('lift')
   root.classList.remove('boot')
   if(initial.article)openReader(initial.article)
+  loader.addEventListener('transitionend',event=>{
+    if(event.target===loader)loader.remove()
+  })
   setTimeout(()=>loader.remove(),reduced.matches?0:760)
   let last=performance.now()
   let slowFrames=0

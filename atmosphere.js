@@ -9,39 +9,36 @@ function mistOrbit(time){
 }
 
 // The same noise volume travels through every chapter. Scroll controls depth.
-function createAtmosphere(T,host){
-  const renderer=new T.WebGLRenderer({antialias:false,alpha:false,powerPreference:'low-power'})
-  host.append(renderer.domElement)
-  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,0,2)
-  const size=512,values=new Float32Array(size*size)
-  let seed=405
-  for(let n=4;n<=256;n*=2){
-    const cells=Float32Array.from({length:n*n},()=>((seed=seed*16807%2147483647)/2147483647-.5))
-    const noise=(x,y)=>cells[(x%n)+n*(y%n)]
-    const ease=t=>t*t*(3-2*t)
-    const amp=(4/n)**.79
-    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-      const xx=x*n/size,yy=y*n/size,u=Math.floor(xx),v=Math.floor(yy),a=ease(xx-u),b=ease(yy-v)
-      values[y*size+x]+=amp*((noise(u,v)*(1-a)+noise(u+1,v)*a)*(1-b)+(noise(u,v+1)*(1-a)+noise(u+1,v+1)*a)*b)
-    }
+function createAtmosphere(host){
+  // The mist is one full-screen shader. A single triangle covers the
+  // viewport without a scene graph, camera, vertex buffers or library.
+  const canvas=document.createElement('canvas')
+  const gl=canvas.getContext('webgl2',{alpha:false,depth:false,antialias:false,powerPreference:'low-power'})
+  if(!gl)throw Error('WebGL 2 unavailable')
+  const program=gl.createProgram()
+  function attach(type,source){
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,source)
+    gl.compileShader(shader)
+    gl.attachShader(program,shader)
+    gl.deleteShader(shader)
   }
-  const field=new T.DataTexture(Uint8Array.from(values,f=>Math.min(255,Math.max(0,(f+.5)*255))),size,size,T.RedFormat)
-  field.wrapS=field.wrapT=T.RepeatWrapping
-  field.minFilter=field.magFilter=T.LinearFilter
-  field.needsUpdate=true
-  const uniforms={
-    field:{value:field},phase:{value:0},time:{value:0},orbit:{value:new T.Vector2()},aspect:{value:1},night:{value:0},wind:{value:0},front:{value:0},
-    mouse:{value:new T.Vector2(.5,.5)},lag:{value:new T.Vector2(.5,.5)},strength:{value:0}
-  }
-  const material=new T.ShaderMaterial({uniforms,
-    vertexShader:`varying vec2 uv0;void main(){uv0=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader:`
-      varying vec2 uv0;
+  attach(gl.VERTEX_SHADER,`#version 300 es
+    out vec2 uv0;
+    void main(){
+      uv0=vec2((gl_VertexID<<1)&2, gl_VertexID&2);
+      gl_Position=vec4(uv0*2.-1.,0.,1.);
+    }`)
+  attach(gl.FRAGMENT_SHADER,`#version 300 es
+      precision highp float;
+      precision highp sampler2D;
+      in vec2 uv0;
+      out vec4 color;
       uniform float time,phase,aspect,night,wind,front;
       uniform sampler2D field;
       uniform vec2 mouse,lag,orbit;
       uniform float strength;
-      float noise(vec2 p){return texture2D(field,p).r-.5;}
+      float noise(vec2 p){return texture(field,p).r-.5;}
       mat2 rot(float t){float c=cos(t),s=sin(t);return mat2(c,s,-s,c);}
       vec2 warp(vec2 p){return vec2(noise(p),noise(p+vec2(.732,.312)));}
       void main(){
@@ -112,10 +109,39 @@ function createAtmosphere(T,host){
         vec3 vapor=mix(vec3(.68,.79,.91),vec3(1.,.985,.99),smoothstep(.3,.75,density));
         col=mix(col,mix(vapor,vec3(.585,.726,.822),night),wisp*.64);
         float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
-        gl_FragColor=vec4(col+.044*grain,1.);
-      }`
-  })
-  scene.add(new T.Mesh(new T.PlaneGeometry(2,2),material))
+        color=vec4(col+.044*grain,1.);
+      }`)
+  gl.linkProgram(program)
+  // Build the seeded texture while the driver compiles the shaders.
+  const size=512,values=new Float32Array(size*size)
+  let seed=405
+  for(let n=4;n<=256;n*=2){
+    const cells=Float32Array.from({length:n*n},()=>((seed=seed*16807%2147483647)/2147483647-.5))
+    const noise=(x,y)=>cells[(x%n)+n*(y%n)]
+    const ease=t=>t*t*(3-2*t)
+    const amp=(4/n)**.79
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      const xx=x*n/size,yy=y*n/size,u=Math.floor(xx),v=Math.floor(yy),a=ease(xx-u),b=ease(yy-v)
+      values[y*size+x]+=amp*((noise(u,v)*(1-a)+noise(u+1,v)*a)*(1-b)+(noise(u,v+1)*(1-a)+noise(u+1,v+1)*a)*b)
+    }
+  }
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+    const message=gl.getProgramInfoLog(program)
+    gl.deleteProgram(program)
+    throw Error(message)
+  }
+  gl.useProgram(program)
+  const field=gl.createTexture()
+  gl.bindTexture(gl.TEXTURE_2D,field)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+  const pixels=Uint8Array.from(values,v=>Math.min(255,Math.max(0,(v+.5)*255)))
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,size,size,0,gl.RED,gl.UNSIGNED_BYTE,pixels)
+  const uniforms={}
+  for(const name of ['aspect','time','orbit','phase','wind','front','night','mouse','lag','strength']){
+    uniforms[name]=gl.getUniformLocation(program,name)
+  }
+  host.append(canvas)
   let width,height,resize=true
   // Avoid layout reads after updating the chapter styles on each frame.
   const observer=new ResizeObserver(()=>resize=true)
@@ -124,29 +150,30 @@ function createAtmosphere(T,host){
     if(resize){
       resize=false
       width=host.clientWidth;height=host.clientHeight
-      renderer.setPixelRatio(Math.min(1.65,devicePixelRatio,1660/width))
-      renderer.setSize(width,height,false)
-      uniforms.aspect.value=width/height
+      const ratio=Math.min(1.65,devicePixelRatio,1660/width)
+      canvas.width=Math.floor(width*ratio)
+      canvas.height=Math.floor(height*ratio)
+      gl.viewport(0,0,canvas.width,canvas.height)
+      gl.uniform1f(uniforms.aspect,width/height)
     }
-    uniforms.time.value=time
-    uniforms.orbit.value.copy(mistOrbit(time))
-    uniforms.phase.value=p
-    uniforms.wind.value=wind
-    uniforms.front.value=front
-    uniforms.night.value=dark?1:0
+    const orbit=mistOrbit(time)
+    gl.uniform1f(uniforms.time,time)
+    gl.uniform2f(uniforms.orbit,orbit.x,orbit.y)
+    gl.uniform1f(uniforms.phase,p)
+    gl.uniform1f(uniforms.wind,wind)
+    gl.uniform1f(uniforms.front,front)
+    gl.uniform1f(uniforms.night,dark?1:0)
     if(pointer){
-      uniforms.mouse.value.set(pointer.x/width,1-pointer.y/height)
-      uniforms.lag.value.set(pointer.lagX/width,1-pointer.lagY/height)
+      gl.uniform2f(uniforms.mouse,pointer.x/width,1-pointer.y/height)
+      gl.uniform2f(uniforms.lag,pointer.lagX/width,1-pointer.lagY/height)
     }
-    uniforms.strength.value=pointer?.power??0
-    renderer.render(scene,camera)
+    gl.uniform1f(uniforms.strength,pointer?.power??0)
+    gl.drawArrays(gl.TRIANGLES,0,3)
   }
   draw.dispose=()=>{
     observer.disconnect()
-    scene.children[0].geometry.dispose()
-    field.dispose()
-    material.dispose()
-    renderer.dispose()
+    gl.deleteTexture(field)
+    gl.deleteProgram(program)
   }
   return draw
 }

@@ -52,6 +52,8 @@ test("Every page has working local links, assets and accessible labels in both t
   for (const file of pages) {
     await page.goto(file);
     await page.waitForSelector("#loader", {state:"detached"});
+    await visitChapters(page);
+    await page.evaluate(()=>Promise.all([...document.images].map(image=>image.decode())));
     await page.evaluate(() => document.fonts.ready);
     const anchors = await page.locator("[id]").evaluateAll(nodes => nodes.map(el => el.id));
     ids.set(file, new Set(anchors));
@@ -106,6 +108,77 @@ async function ready(page) {
   await page.waitForSelector('#loader',{state:'detached'});
   await page.waitForSelector('.art canvas,.art img');
 }
+async function scrubTo(page,n) {
+  await page.locator(".track input").evaluate((slider,value)=>{
+    slider.value=value*1000;
+    slider.dispatchEvent(new Event("input"));
+  },n);
+  await stop(page,n);
+}
+async function visitChapters(page) {
+  const entry=Number(await page.locator("body").getAttribute("data-stop"));
+  for(const n of [0,1,2,3,4,5,6,entry])await scrubTo(page,n);
+}
+test("A phone loads only the current chapter, then reuses chapters on a return visit",async t=>{
+  const page=await visit(t,390,{reducedMotion:'reduce'});
+  const requests=[];
+  page.on("request",request=>requests.push(new URL(request.url()).pathname));
+  await page.goto(pages[0]);
+  await ready(page);
+  await stop(page,0);
+  const chapters=()=>requests.filter(path=>path.endsWith('.html'));
+  assert.deepEqual(chapters(),[pages[0]]);
+  assert.equal(requests.filter(path=>path.startsWith('/assets/atmosphere/')).length,1);
+  assert.ok(!requests.some(path=>path.startsWith('/page/')||path.includes('shreya-portrait')));
+  await page.locator('.begin').click();
+  await stop(page,1);
+  assert.deepEqual(chapters(),[pages[0]]);
+  for(const n of [2,1,2,6])await scrubTo(page,n);
+  assert.deepEqual(chapters(),[pages[0],pages[1],pages[4]]);
+  assert.equal(requests.filter(path=>path==='/page/contact.js').length,1);
+  assert.ok(!requests.includes('/page/brand-brief.js'));
+  await page.fill('#name','   ');
+  await page.fill('#email','person@example.com');
+  await page.fill('#message','Local test');
+  await page.locator('.contact-submit').click();
+  await page.waitForSelector('#name:invalid');
+});
+test("A delayed chapter and mist texture do not block the entry page or replace a draft",async t=>{
+  const page=await visit(t,1280);
+  let release;
+  const hold=new Promise(resolve=>{release=resolve});
+  const held=new Set();
+  const requests=[];
+  page.on("request",request=>requests.push(new URL(request.url()).pathname));
+  await page.route(/\/(services\.html|mist-edge\.png)$/,async route=>{
+    held.add(new URL(route.request().url()).pathname);
+    await hold;
+    await route.fallback();
+  });
+  try{
+    await page.goto(pages[4],{waitUntil:"domcontentloaded"});
+    await page.waitForSelector("#loader");
+    await page.waitForSelector("#loader",{state:"detached",timeout:5500});
+    assert.ok(await page.evaluate(()=>performance.now()>=1880));
+    await stop(page,6);
+    assert.deepEqual(requests.filter(path=>path.endsWith('.html')),[pages[4]]);
+    assert.ok(held.has("/assets/atmosphere/mist-edge.png"));
+    assert.ok(!requests.includes('/page/brand-brief.js'));
+    assert.ok(!requests.includes('/assets/shreya-portrait.webp'));
+    assert.equal(await page.locator('#service-index').count(),0);
+    assert.ok(!requests.includes('/assets/vendor/three.min.js'));
+    await page.fill('#name','Early draft');
+    await Promise.all([page.waitForRequest("**/page/services.html"),page.locator('#nav-part2 a').first().hover()]);
+    assert.equal(await page.locator('#service-index').count(),0);
+  }finally{release()}
+  await page.waitForSelector('#service-index',{state:'attached'});
+  assert.equal(await page.inputValue('#name'),'Early draft');
+  assert.equal(await page.locator('#name').evaluate(el=>el===document.activeElement),true);
+  await page.locator('#nav-part2 a').first().click();
+  await stop(page,2);
+  assert.equal(requests.filter(path=>path===pages[1]).length,1);
+  assert.equal(await page.locator('main h1').count(),1);
+});
 for(const width of [1440,375]){
   test("Story, loader, route history and contact at "+width,async t=>{
     const page=await visit(t,width,{colorScheme:"dark"});
@@ -297,6 +370,7 @@ test("All seven stops fit between navigation and controls, including landscape p
   const page=await visit(t,390,{reducedMotion:'reduce'});
   await page.goto(pages[0]);
   await ready(page);
+  await visitChapters(page);
   for(const [width,height] of [[320,568],[390,844],[568,320],[844,390],[768,1024],[1024,600],[1280,720],[1920,1080]]){
     await page.setViewportSize({width,height});
     const problems=await page.evaluate(async()=>{
@@ -422,6 +496,7 @@ test("Mist reveals complementary parts of adjacent chapters and reverses with th
   const page=await visit(t,1100);
   await page.goto(pages[1]);
   await ready(page);
+  await visitChapters(page);
   assert.equal(await page.locator('.chapter-smoke').count(),0);
   const scrub=async value=>page.evaluate(async value=>{
     const range=document.querySelector('.track input');

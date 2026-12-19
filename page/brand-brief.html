@@ -9,7 +9,7 @@
     <meta name="description" content="Meet Shreya Tiwari, explore how Kridant works and write a brand brief for your next marketing plan." />
     <base href="../">
   <link rel="icon" href="assets/favicon-96.png">
-  <link rel="preload" href="fonts/Marcellus-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="fonts/Plain%20Light.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/vendor/locomotive-scroll.min.css">
   <link rel="stylesheet" href="journey.css">
   <script>document.documentElement.classList.add('boot')</script>
@@ -17,12 +17,12 @@
 </head>
 <body data-page="3">
 <div id="loader" role="status" aria-label="Loading the site">
-  <div><img class="original" src="assets/kridant-logo.png" width="504" height="168" alt="Kridant Brand Management"><div class="bar"><i></i></div><small><b>00%</b></small></div>
+  <div><img class="original" src="assets/kridant-logo.webp" width="504" height="168" alt="Kridant Brand Management"><div class="bar"><i></i></div><small><b>00%</b></small></div>
 </div>
 <div class="art" aria-hidden="true"></div>
 <canvas id="filaments" aria-hidden="true"></canvas>
 <nav id="nav" aria-label="Main navigation">
-  <a class="brand-lockup" href="index.html#top" aria-label="Kridant home"><img class="original" src="assets/kridant-logo.png" width="504" height="168" alt="Kridant Brand Management"></a>
+  <a class="brand-lockup" href="index.html#top" aria-label="Kridant home"><img class="original" src="assets/kridant-logo.webp" width="504" height="168" alt="Kridant Brand Management"></a>
   <div id="nav-part2">
     <a href="page/services.html">Services</a>
     <a href="page/explore.html">Process</a>
@@ -37,7 +37,7 @@
   <div class="copy letter founder">
     <small>II &nbsp; / &nbsp; The studio</small>
     <h1>Hi, I’m <em>Shreya.</em></h1>
-    <img src="assets/shreya-portrait.webp" alt="Shreya Tiwari" width="941" height="1672">
+    <img loading="lazy" decoding="async" src="assets/shreya-portrait.webp" alt="Shreya Tiwari" width="941" height="1672">
     <p>I’m Shreya Tiwari, founder of Kridant. I help brands find the voice people will recognise the next time they hear it.</p>
     <p>At Mancom India Infotech and Ekitrifly, I worked on brands including Monica Galaxy and Mayur Namkeen. I’ve also worked on SEO for clients in the US.</p>
     <a class="action" href="page/brand-brief.html#brief">Your turn <span>→</span></a>
@@ -126,13 +126,11 @@
     <a href="page/brand-brief.html">Meet Shreya</a><a href="page/brand-brief.html#brief">Brand brief</a>
     <a href="page/contact.html">Contact</a></article>
 </template>
-<script src="assets/vendor/three.min.js"></script>
-<script src="atmosphere.js"></script>
-<script src="page/brand-brief.js"></script>
-<script src="page/contact.js"></script>
-<script src="sound.js"></script>
-<script src="cursor.js"></script>
-<script src="assets/vendor/locomotive-scroll.min.js"></script>
-<script src="journey.js"></script>
+<script defer src="atmosphere.js"></script>
+<script defer src="page/brand-brief.js"></script>
+<script defer src="sound.js"></script>
+<script defer src="cursor.js"></script>
+<script defer src="assets/vendor/locomotive-scroll.min.js"></script>
+<script defer src="journey.js"></script>
 </body>
 </html>
